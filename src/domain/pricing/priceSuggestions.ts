@@ -2,6 +2,7 @@ import type { IsoDate } from '../shared/types';
 
 export interface RateObservation {
   reportDate: IsoDate;
+  roomNumber?: string | null;
   bookedRoomType: string | null;
   actualRoomType: string | null;
   adults: number | null;
@@ -11,6 +12,7 @@ export interface RateObservation {
 
 export interface PriceSuggestion {
   reportDate: IsoDate;
+  roomNumber?: string | null;
   roomType: string;
   adults: number;
   children: number;
@@ -28,13 +30,15 @@ export function buildPriceSuggestions(observations: RateObservation[]): PriceSug
       continue;
     }
 
-    const key = `${observation.reportDate}::${roomType}::${observation.adults}::${observation.children}::${rate}`;
+    const roomNumber = observation.roomNumber?.trim() ?? '';
+    const key = `${observation.reportDate}::${roomNumber}::${roomType}::${observation.adults}::${observation.children}::${rate}`;
     const existing = grouped.get(key);
     if (existing) {
       existing.occurrenceCount += 1;
     } else {
       grouped.set(key, {
         reportDate: observation.reportDate,
+        roomNumber: roomNumber || null,
         roomType,
         adults: observation.adults,
         children: observation.children,

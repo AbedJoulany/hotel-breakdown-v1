@@ -39,6 +39,31 @@ describe('matchPricingRule', () => {
     expect(result.kind === 'pricing-conflict' ? result.rules.map((item) => item.id) : []).toEqual(['one', 'two']);
   });
 
+  it('uses a room-specific rule instead of a general rule', () => {
+    const result = matchPricingRule({ ...context, roomNumber: '0524' }, [
+      { ...rule('general'), rate: '100.00' },
+      { ...rule('room-specific'), roomNumber: '0524', rate: '125.50' },
+    ]);
+
+    expect(result).toMatchObject({ kind: 'matched', rule: { id: 'room-specific', rate: '125.50' } });
+  });
+
+  it('allows different room-specific prices on the same date', () => {
+    expect(matchPricingRule({ ...context, roomNumber: '0524' }, [
+      { ...rule('room-524'), roomNumber: '0524', rate: '100.00' },
+      { ...rule('room-525'), roomNumber: '0525', rate: '120.00' },
+    ])).toMatchObject({ kind: 'matched', rule: { id: 'room-524' } });
+  });
+
+  it('keeps a conflict for duplicate rules targeting the same room', () => {
+    const result = matchPricingRule({ ...context, roomNumber: '0524' }, [
+      { ...rule('room-524-one'), roomNumber: '0524', rate: '100.00' },
+      { ...rule('room-524-two'), roomNumber: '0524', rate: '120.00' },
+    ]);
+
+    expect(result).toMatchObject({ kind: 'pricing-conflict' });
+  });
+
   it('does not match when occupancy is unknown', () => {
     expect(matchPricingRule({ ...context, adults: null }, [rule('specific')])).toMatchObject({
       kind: 'missing-price',

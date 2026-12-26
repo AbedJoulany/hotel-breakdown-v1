@@ -6,6 +6,7 @@ import type { PricingRule } from '../../domain/pricing/pricingRules';
 import type { AdditionalChargeRow } from '../../domain/charges/models';
 import type { ComplimentaryStaffRow } from '../../domain/charges/complimentaryStaffModels';
 import type { RecoveryAdjustment } from '../../domain/reports/recoveryAdjustments';
+import type { UsdToIlsRates } from '../../domain/folio/exchangeRates';
 
 export interface FolioWarningAcknowledgement {
   folioFileHash: string;
@@ -28,6 +29,7 @@ export interface WorkspaceSnapshot {
   additionalCharges?: AdditionalChargeRow[];
   complimentaryStaff?: ComplimentaryStaffRow[];
   recoveryAdjustments?: RecoveryAdjustment[];
+  usdToIlsRates?: UsdToIlsRates;
   folioWarningAcknowledgement?: FolioWarningAcknowledgement | null;
 }
 
