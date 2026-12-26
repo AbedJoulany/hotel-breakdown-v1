@@ -106,11 +106,12 @@ Last reviewed: 2026-11-07
 - **Status:** Superseded by DEC-015
 - **Decision:** The four-category pricing proposal is no longer active.
 
-### DEC-015 - Single pricing rule shape
+### DEC-015 - Single pricing rule shape with optional room specificity
 
 - **Status:** Approved; implemented in the domain and UI
-- **Decision:** V1 uses one pricing rule shape only: `Date + Room Type + Occupancy Band`, matching `reportDate`, `roomType`, `adults`, and `children` together. There is no `Default Rate` and no user-facing rule-category selector.
-- **Conflict rule:** Multiple rules with the same complete match produce `Pricing Conflict`; the application must not choose automatically.
+- **Decision:** V1 uses one pricing rule shape with an optional `Room Number`: `Date + Room Type + Occupancy Band`, optionally narrowed by `Room Number`. There is no `Default Rate` and no user-facing rule-category selector.
+- **Matching rule:** A room-specific rule matches `reportDate + roomNumber + roomType + adults + children` and takes precedence over a general rule with the same date, room type, and occupancy. A general rule is used as the fallback when no room-specific rule matches.
+- **Conflict rule:** Multiple rules with the same complete match, including the same `Room Number` when present, produce `Pricing Conflict`; the application must not choose automatically. Different room-specific prices on the same date are valid.
 - **Reason:** Keep pricing explicit and prevent partial or implicit matches from hiding missing contract data.
 
 ### DEC-016 - Folio amount tolerance

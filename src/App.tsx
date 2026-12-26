@@ -33,6 +33,7 @@ import { createComplimentaryStaffRow, type ComplimentaryStaffRow } from './domai
 import { applyRecoveryAdjustments, type RecoveryAdjustment } from './domain/reports/recoveryAdjustments';
 import RecoveryReviewPanel, { type RecoveryCandidate } from './components/RecoveryReviewPanel';
 import type { IsoDate } from './domain/shared/types';
+import type { UsdToIlsRates } from './domain/folio/exchangeRates';
 
 type View = 'home' | 'workspace' | 'folio' | 'complimentary-staff' | 'additional-charges' | 'export';
 type UploadStatus = 'pending' | 'processing' | 'completed' | 'failed';
@@ -88,6 +89,7 @@ function App() {
   const [folioComparisonComplete, setFolioComparisonComplete] = useState(false);
   const [folioComparisonResults, setFolioComparisonResults] = useState<FolioStayComparisonResult[]>([]);
   const [recoveryAdjustments, setRecoveryAdjustments] = useState<RecoveryAdjustment[]>([]);
+  const [usdToIlsRates, setUsdToIlsRates] = useState<UsdToIlsRates>({});
   useEffect(() => {
     setDateInputValues({
       start: project?.dateRange.start ?? '',
@@ -194,9 +196,9 @@ function App() {
       return;
     }
 
-    void saveWorkspaceSnapshot({ project, reports, analyses, analysis, corrections, correctionHistory, pricingRules, additionalCharges, complimentaryStaff, folioWarningAcknowledgement, recoveryAdjustments })
+    void saveWorkspaceSnapshot({ project, reports, analyses, analysis, corrections, correctionHistory, pricingRules, additionalCharges, complimentaryStaff, folioWarningAcknowledgement, recoveryAdjustments, usdToIlsRates })
       .catch(() => setError('Could not save the workspace locally.'));
-  }, [analysis, analyses, project, reports, corrections, correctionHistory, pricingRules, additionalCharges, complimentaryStaff, folioWarningAcknowledgement, recoveryAdjustments]);
+  }, [analysis, analyses, project, reports, corrections, correctionHistory, pricingRules, additionalCharges, complimentaryStaff, folioWarningAcknowledgement, recoveryAdjustments, usdToIlsRates]);
 
   useEffect(() => {
     if (!baseExportModel) return;
@@ -382,6 +384,7 @@ function App() {
     setFolioComparisonComplete(false);
     setFolioComparisonResults([]);
     setRecoveryAdjustments([]);
+    setUsdToIlsRates({});
     setProject({
       ...createProject({
         id: `project-${Date.now()}`,
@@ -436,6 +439,7 @@ function App() {
       setFolioComparisonComplete(false);
       setFolioComparisonResults([]);
       setRecoveryAdjustments(snapshot.recoveryAdjustments ?? []);
+      setUsdToIlsRates(snapshot.usdToIlsRates ?? {});
       setReportMessage('Saved project restored.');
     } catch {
       setError('Could not load the saved workspace from this device.');
@@ -474,6 +478,7 @@ function App() {
         const result = matchPricingRule({
           reportDate: candidate.sourceDate as IsoDate,
           roomType: room.bookedRoomType ?? room.actualRoomType ?? '',
+          roomNumber: room.roomNumber,
           adults: room.adults,
           children: room.children,
         }, pricingRules);
@@ -1039,6 +1044,7 @@ function getPricingResult(room: RoomRecord, reportDate: string, rules: PricingRu
   return matchPricingRule({
     reportDate: reportDate as `${number}-${number}-${number}`,
     roomType: room.bookedRoomType ?? room.actualRoomType ?? '',
+    roomNumber: room.roomNumber,
     adults: room.adults,
     children: room.children,
   }, rules);
