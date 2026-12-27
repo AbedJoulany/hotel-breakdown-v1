@@ -158,6 +158,7 @@ export function buildExportData(input: ExportBuildInput): CanonicalExportModel {
           roomNumber,
           adults: room.adults,
           children: room.children,
+          reportedRate: room.reportedRate,
         }, input.pricingRules);
 
         if (pricing.kind === 'matched') {

@@ -1,6 +1,8 @@
 import type { FolioComparisonResult, FolioEntry, FolioStayComparisonResult, GroupRoomForFolioComparison } from './models';
 import type { SupportedCurrency } from '../pricing/pricingRules';
 import type { IsoDate } from '../shared/types';
+import type { UsdToIlsRates } from './exchangeRates';
+import { convertUsdToIls } from './exchangeRates';
 
 export const FOLIO_AMOUNT_TOLERANCE_MINOR_UNITS = 1n;
 
@@ -75,6 +77,7 @@ export function summarizeFolioStayComparison(
   groupRooms: GroupRoomForFolioComparison[],
   folioEntries: FolioEntry[],
   currency: SupportedCurrency,
+  usdToIlsRates: UsdToIlsRates = {},
 ): FolioStayComparisonResult[] {
   const groupByStay = new Map<string, GroupRoomForFolioComparison[]>();
   const uniqueGroupRows = new Map<string, GroupRoomForFolioComparison>();
@@ -112,7 +115,16 @@ export function summarizeFolioStayComparison(
     const folioEntry = entries[0];
     const roomNumber = groupRoom?.roomNumber ?? folioEntry?.roomNumber ?? '';
     const guestName = groupRoom?.guestName ?? folioEntry?.guestName ?? '';
-    const groupAmount = sumAmounts(groupRows.map((room) => room.reportedRate).filter((amount): amount is string => amount !== null));
+    const groupRates = groupRows.map((room) => {
+      if (room.reportedRate === null) return null;
+      if (currency === 'ILS' && room.currency === 'USD') {
+        return convertUsdToIls(room.reportedRate, usdToIlsRates[room.reportDate] ?? '');
+      }
+      return room.currency === currency || !room.currency ? room.reportedRate : null;
+    });
+    const groupAmount = groupRates.some((amount) => amount === null)
+      ? null
+      : sumAmounts(groupRates as string[]);
     const folioAmount = sumAmounts(entries.map((entry) => entry.charges).filter((amount): amount is string => amount !== null));
     const folioNightCount = entries.length > 0 && entries.every((entry) => entry.nights !== null)
       ? entries.reduce((total, entry) => total + (entry.nights ?? 0), 0)

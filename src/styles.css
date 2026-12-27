@@ -76,6 +76,50 @@ button:hover {
   box-shadow: inset 0 -2px 0 #294f45;
 }
 
+.project-status-bar {
+  background: #f8f4eb;
+  border: 1px solid #e4ddce;
+  border-radius: 0.9rem;
+  display: grid;
+  gap: 0.65rem;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin-bottom: 1.5rem;
+  padding: 0.75rem;
+}
+
+.project-status-item {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+  padding: 0.35rem 0.5rem;
+}
+
+.project-status-item span {
+  color: #6c665c;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.project-status-item strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.project-status-item .status-ready {
+  color: #166534;
+}
+
+.project-status-item .status-warning {
+  color: #b45309;
+}
+
+.project-status-item .status-pending {
+  color: #6c665c;
+}
+
 .folio-screen {
   display: grid;
   gap: 1rem;
@@ -404,6 +448,45 @@ h1 {
   margin: 0 0 0.5rem;
 }
 
+.upload-status-heading {
+  align-items: center;
+  display: flex;
+  gap: 0.75rem;
+  justify-content: space-between;
+}
+
+.upload-status-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  justify-content: flex-end;
+}
+
+.upload-status-chip {
+  background: #eadfca;
+  border-radius: 999px;
+  color: #493b2b;
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 0.25rem 0.5rem;
+  text-transform: capitalize;
+}
+
+.upload-status-chip.processing {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.upload-status-chip.completed {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.upload-status-chip.failed {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
 .upload-status-list {
   display: grid;
   gap: 0.5rem;
@@ -458,6 +541,22 @@ h1 {
 
 .upload-status-row.failed {
   border-color: #e4b9aa;
+}
+
+.folio-upload-status {
+  background: #f8f4eb;
+  border: 1px solid #e4ddce;
+  border-radius: 0.65rem;
+  color: #6c665c;
+  font-size: 0.82rem;
+  margin-top: 0.65rem;
+  padding: 0.55rem 0.7rem;
+}
+
+.folio-upload-status.processing {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+  color: #1d4ed8;
 }
 
 .retry-button {
@@ -705,6 +804,7 @@ h1 {
 
 .pricing-status {
   font-size: 0.75rem;
+  line-height: 1.45;
 }
 
 .pricing-status.matched {
@@ -1044,6 +1144,63 @@ h1 {
   margin-right: 0.35rem;
 }
 
+.folio-exchange-rates {
+  display: grid;
+  gap: 1rem;
+  margin: 1rem 0;
+  padding: 1rem;
+  border: 1px solid #e4ddce;
+  border-radius: 0.75rem;
+  background: #f8f4eb;
+}
+
+.folio-exchange-rates h3 {
+  margin: 0;
+}
+
+.folio-exchange-rate-table {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0.75rem;
+}
+
+.folio-exchange-rate-table label {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.folio-exchange-rate-table input {
+  width: 100%;
+}
+
+.folio-comparison-summary {
+  display: grid;
+  gap: 0.6rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 1rem 0;
+}
+
+.folio-comparison-summary > div {
+  background: #f8f4eb;
+  border: 1px solid #e4ddce;
+  border-radius: 0.7rem;
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.65rem 0.75rem;
+}
+
+.folio-comparison-summary span {
+  color: #6c665c;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.folio-comparison-summary strong {
+  color: #493b2b;
+  font-size: 1.1rem;
+}
+
 .folio-review-note {
   margin: 0;
 }
@@ -1076,6 +1233,21 @@ h1 {
 .folio-comparison-list {
   display: grid;
   gap: 0.45rem;
+}
+
+.folio-comparison-list-heading {
+  align-items: center;
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+}
+
+.folio-warning-filter {
+  align-items: center;
+  color: #6c665c;
+  display: flex;
+  font-size: 0.8rem;
+  gap: 0.4rem;
 }
 
 .folio-comparison-row {
@@ -1146,6 +1318,10 @@ h1 {
 }
 
 @media (max-width: 620px) {
+  .folio-comparison-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .room-detail-header,
   .room-detail-row {
     gap: 0.25rem;
@@ -1661,6 +1837,10 @@ h1 {
 }
 
 @media (max-width: 760px) {
+  .project-status-bar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .template-document-header {
     grid-template-columns: 1fr;
   }

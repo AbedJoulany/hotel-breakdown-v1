@@ -114,6 +114,7 @@ export function calculateFinancialSummary(
         roomNumber,
         adults: room.adults,
         children: room.children,
+        reportedRate: room.reportedRate,
       }, rules);
 
       if (result.kind === 'missing-price') {

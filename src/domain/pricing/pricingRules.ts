@@ -19,6 +19,7 @@ export interface PricingMatchContext {
   roomNumber?: string | null;
   adults: number | null;
   children: number | null;
+  reportedRate?: string | null;
 }
 
 export interface PricingConflict {
@@ -49,9 +50,14 @@ export function matchPricingRule(
     && rule.adults === context.adults
     && rule.children === context.children);
 
-  const specificMatches = baseMatches.filter((rule) => Boolean(rule.roomNumber));
-  const matches = specificMatches.length > 0 ? specificMatches : baseMatches;
+  const matches = baseMatches;
+  if (matches.length === 0) return { kind: 'missing-price', context };
 
+  if (context.reportedRate?.trim()) {
+    const rateMatches = matches.filter((rule) => ratesMatch(rule.rate, context.reportedRate ?? ''));
+    if (rateMatches.length === 1) return { kind: 'matched', rule: rateMatches[0] };
+    return { kind: 'pricing-conflict', rules: matches, context };
+  }
   if (matches.length === 1) {
     return { kind: 'matched', rule: matches[0] };
   }
@@ -59,4 +65,16 @@ export function matchPricingRule(
     return { kind: 'pricing-conflict', rules: matches, context };
   }
   return { kind: 'missing-price', context };
+}
+
+function ratesMatch(left: string, right: string): boolean {
+  return normalizeRate(left) !== null && normalizeRate(left) === normalizeRate(right);
+}
+
+function normalizeRate(value: string): string | null {
+  const match = /^(\d+)(?:\.(\d+))?$/u.exec(value.trim().replace(/,/g, ''));
+  if (!match) return null;
+  const whole = match[1].replace(/^0+(?=\d)/u, '');
+  const fraction = (match[2] ?? '').replace(/0+$/u, '');
+  return fraction ? `${whole}.${fraction}` : whole;
 }

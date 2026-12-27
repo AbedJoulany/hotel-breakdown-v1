@@ -54,7 +54,7 @@ Last reviewed: 2026-11-13
 - Workspace date-range fields use one native `date` control that supports calendar selection and keyboard entry using the browser's date format. Changing the range filters the visible Group Report groups to the selected date range while preserving all reports in project state.
 - Basic room-night totals are calculated for a selected group.
 - Pure pricing-rule contracts and matching results are implemented for one complete `Date + Room Type + Occupancy Band` rule, plus `Pricing Conflict` and `Missing Price`.
-- Pricing Rules support an optional `Room Number`; room-specific rules take precedence over general rules, different room-specific prices may coexist on the same date, and duplicate rules for the same complete room match remain `Pricing Conflict`.
+- Multiple prices for the same rule conditions are resolved by matching the room's numeric `Reported Rate`; unmatched or ambiguous candidates remain `Pricing Conflict`.
 - `Pricing Rules` UI supports manual entry of the single rule shape and displays `Matched`, `Missing Price`, and `Pricing Conflict` statuses.
 - Basic workspace financial summaries remain available; Export Preview uses the shared `FinancialCalculator` for grouped rows, session rate overrides, currencies, precision, and Hebrew VAT.
 - Financial validation reports unresolved room conflicts, pricing conflicts, missing or invalid prices, and unsupported or missing occupancy as distinct review issues through a pure domain contract. These issues remain visible for review while Export Preview keeps Draft and Final downloads available after Folio Comparison.
