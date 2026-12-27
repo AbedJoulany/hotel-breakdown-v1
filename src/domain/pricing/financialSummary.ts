@@ -111,9 +111,9 @@ export function calculateFinancialSummary(
       const result = matchPricingRule({
         reportDate: day.reportDate,
         roomType,
-        roomNumber,
         adults: room.adults,
         children: room.children,
+        reportedRate: room.reportedRate,
       }, rules);
 
       if (result.kind === 'missing-price') {

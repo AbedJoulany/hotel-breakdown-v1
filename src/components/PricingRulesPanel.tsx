@@ -15,7 +15,6 @@ interface PricingRulesPanelProps {
 
 interface PricingRuleForm {
   reportDate: string;
-  roomNumber: string;
   roomType: string;
   adults: string;
   children: string;
@@ -25,7 +24,6 @@ interface PricingRuleForm {
 
 const INITIAL_FORM: PricingRuleForm = {
   reportDate: '',
-  roomNumber: '',
   roomType: '',
   adults: '',
   children: '',
@@ -45,7 +43,6 @@ export default function PricingRulesPanel({ analyses, selectedGroupName, rules, 
     : [];
   const observations = selectedAnalyses.flatMap((report) => report.groups.flatMap((group) => group.rooms.map((room) => ({
     reportDate: report.reportDate as IsoDate,
-    roomNumber: room.roomNumber,
     bookedRoomType: room.bookedRoomType,
     actualRoomType: room.actualRoomType,
     adults: room.adults,
@@ -55,7 +52,6 @@ export default function PricingRulesPanel({ analyses, selectedGroupName, rules, 
   const suggestions = buildPriceSuggestions(observations).filter((suggestion) => !rules.some((rule) => (
     rule.reportDate === suggestion.reportDate
     && rule.roomType === suggestion.roomType
-    && (rule.roomNumber ?? null) === (suggestion.roomNumber ?? null)
     && rule.adults === suggestion.adults
     && rule.children === suggestion.children
     && rule.rate === suggestion.rate
@@ -78,7 +74,6 @@ export default function PricingRulesPanel({ analyses, selectedGroupName, rules, 
     onRulesChange([...rules, {
       id: `pricing-rule-${Date.now()}`,
       reportDate: form.reportDate as IsoDate,
-      roomNumber: form.roomNumber.trim() || null,
       roomType: form.roomType.trim(),
       adults,
       children,
@@ -93,7 +88,6 @@ export default function PricingRulesPanel({ analyses, selectedGroupName, rules, 
     onRulesChange([...rules, {
       id: `pricing-rule-${Date.now()}-${suggestion.roomType}`,
       reportDate: suggestion.reportDate,
-      roomNumber: suggestion.roomNumber ?? null,
       roomType: suggestion.roomType,
       adults: suggestion.adults,
       children: suggestion.children,
@@ -120,10 +114,6 @@ export default function PricingRulesPanel({ analyses, selectedGroupName, rules, 
           <label>
             <span>Report date</span>
             <input type="date" value={form.reportDate} onChange={(event) => updateForm('reportDate', event.target.value)} />
-          </label>
-          <label>
-            <span>Room Number (optional)</span>
-            <input value={form.roomNumber} onChange={(event) => updateForm('roomNumber', event.target.value)} />
           </label>
           <label>
             <span>Room Type</span>
@@ -164,7 +154,7 @@ export default function PricingRulesPanel({ analyses, selectedGroupName, rules, 
           <strong>Active rules</strong>
           {rules.map((rule) => (
             <div className="pricing-rule-row" key={rule.id}>
-              <span>{rule.reportDate} · {rule.roomNumber ? `Room ${rule.roomNumber} · ` : ''}{rule.roomType} · A{rule.adults}/C{rule.children} · {rule.rate} {rule.currency}</span>
+              <span>{rule.reportDate} · {rule.roomType} · A{rule.adults}/C{rule.children} · {rule.rate} {rule.currency}</span>
               <button className="text-button" type="button" onClick={() => onRulesChange(rules.filter((item) => item.id !== rule.id))}>Remove</button>
             </div>
           ))}
@@ -184,8 +174,8 @@ export default function PricingRulesPanel({ analyses, selectedGroupName, rules, 
         {!selectedGroupName && <p className="muted">Select a group to see suggestions from that group only.</p>}
         {selectedGroupName && suggestions.length === 0 && <p className="muted">No complete numeric rate observations were found for this group.</p>}
         {suggestions.map((suggestion) => (
-          <div className="pricing-suggestion-row" key={`${suggestion.reportDate}-${suggestion.roomNumber ?? ''}-${suggestion.roomType}-${suggestion.adults}-${suggestion.children}-${suggestion.rate}`}>
-            <span><strong>{suggestion.reportDate} · {suggestion.roomNumber ? `Room ${suggestion.roomNumber} · ` : ''}{suggestion.roomType}</strong> · A{suggestion.adults}/C{suggestion.children} · {suggestion.rate} · seen {suggestion.occurrenceCount} time(s)</span>
+          <div className="pricing-suggestion-row" key={`${suggestion.reportDate}-${suggestion.roomType}-${suggestion.adults}-${suggestion.children}-${suggestion.rate}`}>
+            <span><strong>{suggestion.reportDate} · {suggestion.roomType}</strong> · A{suggestion.adults}/C{suggestion.children} · {suggestion.rate} · seen {suggestion.occurrenceCount} time(s)</span>
             <button className="secondary-button" type="button" onClick={() => addSuggestion(suggestion)}>Add as rule</button>
           </div>
         ))}

@@ -121,6 +121,9 @@ describe('Home', () => {
     expect(screen.getByRole('heading', { name: 'Project workspace' })).toBeInTheDocument();
     expect(screen.getByText('Project: Untitled Project')).toBeInTheDocument();
     expect(screen.getByLabelText('Group report PDF')).toHaveAttribute('multiple');
+    expect(screen.getByLabelText('Project status')).toHaveTextContent('Reports');
+    expect(screen.getByLabelText('Project status')).toHaveTextContent('Folio');
+    expect(screen.getByLabelText('Project status')).toHaveTextContent('Required');
   });
 
   it('opens Folio Comparison as a separate screen and returns without reprocessing reports', async () => {
@@ -209,9 +212,14 @@ describe('Home', () => {
     Object.defineProperty(folioFile, 'arrayBuffer', { value: async () => new ArrayBuffer(1) });
     fireEvent.change(screen.getByLabelText('Folio PDF'), { target: { files: [folioFile] } });
 
-    await waitFor(() => expect(screen.getByText('Matched')).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByLabelText('Folio comparison summary')).toHaveTextContent('Matched'),
+    );
     expect(extractPdfTextPages).toHaveBeenCalledTimes(1);
     expect(parseFolio).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Folio ready: folio.pdf')).toBeInTheDocument();
+    expect(screen.getByLabelText('Folio comparison summary')).toHaveTextContent('Matched');
+    expect(screen.getByLabelText('Show Folio warnings only')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Excel Export' }));
     expect(screen.getByLabelText('PM / Confirmation number')).toHaveValue('161240141');
@@ -246,7 +254,7 @@ describe('Home', () => {
     expect(screen.queryByRole('heading', { name: 'Export Preview' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Folio Comparison' }));
 
-    expect(screen.getByText('Matched')).toBeInTheDocument();
+    expect(screen.getByLabelText('Folio comparison summary')).toHaveTextContent('Matched');
     expect(extractPdfTextPages).toHaveBeenCalledTimes(1);
     expect(parseFolio).toHaveBeenCalledTimes(1);
     expect(analyzeGroupReportPdf).toHaveBeenCalledTimes(1);

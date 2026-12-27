@@ -143,6 +143,10 @@ function App() {
     : null;
   const financialValidation = financialSummary ? validateFinancialSummary(financialSummary) : null;
   const invalidDateInputs = (['start', 'end'] as const).filter((field) => dateInputValues[field].trim() !== '' && !parseDateInput(dateInputValues[field]));
+  const uploadStatusCounts = uploadItems.reduce<Record<UploadStatus, number>>((counts, item) => ({
+    ...counts,
+    [item.status]: counts[item.status] + 1,
+  }), { pending: 0, processing: 0, completed: 0, failed: 0 });
   const baseExportModel = useMemo(() => project?.selectedGroupName
     ? buildExportData({
       reports: effectiveReports,
@@ -169,10 +173,14 @@ function App() {
         roomNumber: room.roomNumber,
         guestName: room.guestName,
         reportedRate: room.reportedRate,
+          currency: (() => {
+            const result = getPricingResult(room, report.reportDate, pricingRules);
+            return result.kind === 'matched' ? result.rule.currency : null;
+          })(),
         fromDate: room.fromDate,
         toDate: room.toDate,
       }))))
-    : [], [effectiveReports, project?.selectedGroupName, corrections]);
+    : [], [effectiveReports, project?.selectedGroupName, corrections, pricingRules]);
   const recoveryCandidates = useMemo<RecoveryCandidate[]>(() => {
     if (!project?.selectedGroupName) return [];
     const targetDates = [...new Set(folioComparisonResults.flatMap((result) => result.missingGroupReportDates ?? []))].sort();
@@ -478,9 +486,9 @@ function App() {
         const result = matchPricingRule({
           reportDate: candidate.sourceDate as IsoDate,
           roomType: room.bookedRoomType ?? room.actualRoomType ?? '',
-          roomNumber: room.roomNumber,
           adults: room.adults,
           children: room.children,
+          reportedRate: room.reportedRate,
         }, pricingRules);
         return result.kind === 'matched' ? result.rule.currency : null;
       })(),
@@ -623,6 +631,34 @@ function App() {
               Excel Export
             </button>
           </nav>
+          <section className="project-status-bar" aria-label="Project status">
+            <div className="project-status-item">
+              <span>Reports</span>
+              <strong>{reports.length > 0 ? `${reports.length} uploaded` : 'Not uploaded'}</strong>
+            </div>
+            <div className="project-status-item">
+              <span>Group</span>
+              <strong>{project?.selectedGroupName ?? 'Not selected'}</strong>
+            </div>
+            <div className="project-status-item">
+              <span>Folio</span>
+              <strong className={folioComparisonComplete ? 'status-ready' : 'status-pending'}>
+                {folioComparisonComplete ? 'Complete' : 'Required'}
+              </strong>
+            </div>
+            <div className="project-status-item">
+              <span>Pricing</span>
+              <strong className={financialValidation?.issues.length ? 'status-warning' : financialSummary ? 'status-ready' : 'status-pending'}>
+                {financialSummary ? financialValidation?.issues.length ? `${financialValidation.issues.length} warning(s)` : 'Ready' : 'Pending'}
+              </strong>
+            </div>
+            <div className="project-status-item">
+              <span>Export</span>
+              <strong className={exportModel && folioComparisonComplete ? 'status-ready' : 'status-pending'}>
+                {exportModel && folioComparisonComplete ? 'Ready' : 'Pending'}
+              </strong>
+            </div>
+          </section>
           <div className="workspace-content" hidden={view !== 'workspace'}>
             <p className="eyebrow">Hotel Breakdown V1</p>
             <h1 id="workspace-title">Project workspace</h1>
@@ -642,7 +678,14 @@ function App() {
           {fileName && <p className="file-name" aria-live="polite">Selected files: {fileName}</p>}
           {uploadItems.length > 0 && (
             <section className="upload-status" aria-labelledby="upload-status-title">
-              <h2 id="upload-status-title">File processing</h2>
+              <div className="upload-status-heading">
+                <h2 id="upload-status-title">File processing</h2>
+                <div className="upload-status-summary" role="status" aria-live="polite">
+                  {(['processing', 'completed', 'failed', 'pending'] as const)
+                    .filter((status) => uploadStatusCounts[status] > 0)
+                    .map((status) => <span key={status} className={`upload-status-chip ${status}`}>{uploadStatusCounts[status]} {status}</span>)}
+                </div>
+              </div>
               <ul className="upload-status-list">
                 {uploadItems.map((item) => (
                   <li key={item.id} className={`upload-status-row ${item.status}`}>
@@ -793,7 +836,10 @@ function App() {
                               <span>{room.actualRoomType ?? '—'}</span>
                               <span>{room.adults ?? '—'}/{room.children ?? '—'}</span>
                               <span>{room.reportedRate ?? '—'}</span>
-                              <span className={`pricing-status ${getPricingResultKind(room, report.reportDate, pricingRules)}`}>
+                              <span
+                                className={`pricing-status ${getPricingResultKind(room, report.reportDate, pricingRules)}`}
+                                aria-label={`Pricing status for room ${room.roomNumber}`}
+                              >
                                 {formatPricingResult(room, report.reportDate, pricingRules)}
                               </span>
                             </div>
@@ -907,6 +953,8 @@ function App() {
             </div>
             <FolioComparisonPanel
               groupRooms={selectedFolioGroupRooms}
+              usdToIlsRates={usdToIlsRates}
+              onUsdToIlsRateChange={(date, value) => setUsdToIlsRates((current) => ({ ...current, [date]: value }))}
               warningAcknowledgement={folioWarningAcknowledgement}
               onFolioLoaded={(fileHash) => {
                 setFolioComparisonComplete(Boolean(fileHash));
@@ -1044,9 +1092,9 @@ function getPricingResult(room: RoomRecord, reportDate: string, rules: PricingRu
   return matchPricingRule({
     reportDate: reportDate as `${number}-${number}-${number}`,
     roomType: room.bookedRoomType ?? room.actualRoomType ?? '',
-    roomNumber: room.roomNumber,
     adults: room.adults,
     children: room.children,
+    reportedRate: room.reportedRate,
   }, rules);
 }
 
@@ -1060,7 +1108,8 @@ function formatPricingResult(room: RoomRecord, reportDate: string, rules: Pricin
     return `Matched: ${result.rule.rate} ${result.rule.currency}`;
   }
   if (result.kind === 'pricing-conflict') {
-    return `Pricing Conflict: ${result.rules.length} rules`;
+    const candidates = result.rules.map((rule) => `${rule.rate} ${rule.currency}`).join(' / ');
+    return `Pricing Conflict · Reported: ${room.reportedRate ?? 'missing'} · Candidates: ${candidates}`;
   }
   return 'Missing Price';
 }

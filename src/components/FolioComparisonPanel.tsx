@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { summarizeFolioStayComparison } from '../domain/folio/compareFolio';
 import type { FolioStayComparisonResult, FolioComparisonStatus, GroupRoomForFolioComparison } from '../domain/folio/models';
 import type { FolioWarningAcknowledgement } from '../infrastructure/storage/workspaceStore';
+import type { UsdToIlsRates } from '../domain/folio/exchangeRates';
+import type { IsoDate } from '../domain/shared/types';
 import { hashArrayBuffer } from '../infrastructure/files/hashArrayBuffer';
 import { extractPdfTextPages } from '../infrastructure/pdf/pdfTextExtractor';
 import { parseFolio, type ParsedFolio } from '../infrastructure/pdf/parseFolio';
@@ -13,6 +15,8 @@ interface FolioComparisonPanelProps {
   onConfirmationNumberDetected: (confirmationNumber: string | null) => void;
   onComparisonResults: (results: FolioStayComparisonResult[]) => void;
   onWarningAcknowledged: () => void;
+  usdToIlsRates: UsdToIlsRates;
+  onUsdToIlsRateChange: (date: IsoDate, value: string) => void;
 }
 
 function FolioComparisonPanel({
@@ -22,14 +26,19 @@ function FolioComparisonPanel({
   onConfirmationNumberDetected,
   onComparisonResults,
   onWarningAcknowledged,
+  usdToIlsRates,
+  onUsdToIlsRateChange,
 }: FolioComparisonPanelProps) {
   const [fileName, setFileName] = useState<string | null>(null);
   const [fileHash, setFileHash] = useState<string | null>(null);
   const [folio, setFolio] = useState<ParsedFolio | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [showWarningsOnly, setShowWarningsOnly] = useState(false);
   const comparison = useMemo(() => folio
-    ? summarizeFolioStayComparison(groupRooms, folio.entries, folio.currency)
-    : [], [folio, groupRooms]);
+    ? summarizeFolioStayComparison(groupRooms, folio.entries, folio.currency, usdToIlsRates)
+    : [], [folio, groupRooms, usdToIlsRates]);
+  const reportDates = [...new Set(groupRooms.map((room) => room.reportDate))].sort();
   useEffect(() => {
     onComparisonResults(comparison);
   }, [comparison, onComparisonResults]);
@@ -37,6 +46,7 @@ function FolioComparisonPanel({
   async function handleUpload(file: File | undefined) {
     if (!file) return;
     setError(null);
+    setIsProcessing(true);
     try {
       const data = await file.arrayBuffer();
       const pages = await extractPdfTextPages(data);
@@ -54,10 +64,17 @@ function FolioComparisonPanel({
       onFolioLoaded(null);
       onConfirmationNumberDetected(null);
       setError('Could not analyze this Folio PDF.');
+    } finally {
+      setIsProcessing(false);
     }
   }
 
   const warningCount = comparison.filter((result) => result.status !== 'matched').length;
+  const matchedCount = comparison.filter((result) => result.status === 'matched').length;
+  const missingCount = comparison.filter((result) => result.status === 'missing-in-folio' || result.status === 'missing-in-group').length;
+  const displayedComparison = showWarningsOnly
+    ? comparison.filter((result) => result.status !== 'matched')
+    : comparison;
   const warningsAcknowledged = Boolean(
     fileHash && warningAcknowledgement?.folioFileHash === fileHash,
   );
@@ -81,12 +98,41 @@ function FolioComparisonPanel({
           onChange={(event) => void handleUpload(event.target.files?.[0])}
         />
       </label>
+      <div className={`folio-upload-status${isProcessing ? ' processing' : ''}`} role="status" aria-live="polite">
+        {isProcessing ? 'Processing Folio PDF…' : folio && fileName ? `Folio ready: ${fileName}` : 'No Folio selected'}
+      </div>
       {error && <p className="error-message" role="alert">{error}</p>}
       {folio && (
         <>
+          <section className="folio-exchange-rates" aria-labelledby="folio-exchange-rates-title">
+            <div>
+              <h3 id="folio-exchange-rates-title">USD → ILS Exchange Rates</h3>
+              <p className="muted">Used for Folio comparison only. Excel room exports remain in USD.</p>
+            </div>
+            <div className="folio-exchange-rate-table">
+              {reportDates.length === 0 ? <p className="muted">No report dates available.</p> : reportDates.map((date) => (
+                <label key={date}>
+                  <span>{date}</span>
+                  <input
+                    aria-label={`USD to ILS rate for ${date}`}
+                    inputMode="decimal"
+                    placeholder="3.60"
+                    value={usdToIlsRates[date] ?? ''}
+                    onChange={(event) => onUsdToIlsRateChange(date, event.target.value)}
+                  />
+                </label>
+              ))}
+            </div>
+          </section>
           <div className="folio-totals" aria-label="Folio totals">
             <span><strong>ILS</strong> {folio.totals.ILS ?? '—'}</span>
             <span><strong>USD</strong> {folio.totals.USD ?? '—'}</span>
+          </div>
+          <div className="folio-comparison-summary" aria-label="Folio comparison summary">
+            <div><span>Matched</span><strong>{matchedCount}</strong></div>
+            <div><span>Warnings</span><strong>{warningCount}</strong></div>
+            <div><span>Missing</span><strong>{missingCount}</strong></div>
+            <div><span>Total</span><strong>{comparison.length}</strong></div>
           </div>
           <p className="muted folio-review-note">
             Stay totals are aggregated by room and guest across all selected report dates. Comparison is for review only.
@@ -115,7 +161,18 @@ function FolioComparisonPanel({
             <p className="muted">Select a group to compare its rooms.</p>
           ) : (
             <div className="folio-comparison-list">
-              <strong>Room comparison</strong>
+              <div className="folio-comparison-list-heading">
+                <strong>Room comparison</strong>
+                <label className="folio-warning-filter">
+                  <input
+                    type="checkbox"
+                    aria-label="Show Folio warnings only"
+                    checked={showWarningsOnly}
+                    onChange={(event) => setShowWarningsOnly(event.target.checked)}
+                  />
+                  Show warnings only
+                </label>
+              </div>
               <div className="folio-comparison-header" aria-hidden="true">
                 <span>Room / Guest · All dates</span>
                 <span>Group nights</span>
@@ -125,9 +182,10 @@ function FolioComparisonPanel({
                 <span>Folio amount</span>
                 <span>Status</span>
               </div>
-              {comparison.map((result) => (
+              {displayedComparison.map((result) => (
                 <FolioComparisonRow key={`${result.roomNumber}-${result.guestName}`} result={result} />
               ))}
+              {displayedComparison.length === 0 && <p className="muted">No Folio warnings found.</p>}
             </div>
           )}
         </>

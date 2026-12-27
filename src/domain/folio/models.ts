@@ -17,6 +17,7 @@ export interface GroupRoomForFolioComparison {
   roomNumber: string;
   guestName: string;
   reportedRate: string | null;
+  currency?: SupportedCurrency | null;
   fromDate?: IsoDate | null;
   toDate?: IsoDate | null;
 }

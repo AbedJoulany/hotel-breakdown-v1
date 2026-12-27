@@ -60,6 +60,28 @@ describe('compareFolioToGroup', () => {
     )[0].status).toBe('missing-in-folio');
   });
 
+  it('converts USD group rates to ILS for Folio comparison by report date', () => {
+    const result = summarizeFolioStayComparison(
+      [{ reportDate: '2026-10-25', roomNumber: '0105', guestName: 'Eliezer Avital', reportedRate: '100.00', currency: 'USD' }],
+      [{ ...folioEntries[0], charges: '360.00' }],
+      'ILS',
+      { '2026-10-25': '3.60' },
+    );
+
+    expect(result[0]).toMatchObject({ groupAmount: '360.00', folioAmount: '360.00', status: 'matched' });
+  });
+
+  it('does not omit a USD room when its nightly conversion rate is missing', () => {
+    const result = summarizeFolioStayComparison(
+      [{ reportDate: '2026-10-25', roomNumber: '0105', guestName: 'Eliezer Avital', reportedRate: '100.00', currency: 'USD' }],
+      [{ ...folioEntries[0], charges: '360.00' }],
+      'ILS',
+    );
+
+    expect(result[0].status).toBe('data-missing');
+    expect(result[0].groupAmount).toBeNull();
+  });
+
   it('summarizes nights and amounts once per room and guest across report dates', () => {
     expect(summarizeFolioStayComparison(
       [

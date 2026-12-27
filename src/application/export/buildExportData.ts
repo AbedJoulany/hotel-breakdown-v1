@@ -155,9 +155,9 @@ export function buildExportData(input: ExportBuildInput): CanonicalExportModel {
         const pricing = matchPricingRule({
           reportDate: report.reportDate,
           roomType: roomType ?? '',
-          roomNumber,
           adults: room.adults,
           children: room.children,
+          reportedRate: room.reportedRate,
         }, input.pricingRules);
 
         if (pricing.kind === 'matched') {
