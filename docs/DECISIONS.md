@@ -106,7 +106,7 @@ Last reviewed: 2026-11-07
 - **Status:** Superseded by DEC-015
 - **Decision:** The four-category pricing proposal is no longer active.
 
-### DEC-015 - Single pricing rule shape
+### DEC-015 - Single pricing rule shape with optional room specificity
 
 - **Status:** Approved; implemented in the domain and UI
 - **Decision:** V1 uses one pricing rule shape only: `Date + Room Type + Occupancy Band`, matching `reportDate`, `roomType`, `adults`, and `children` together. There is no `Default Rate` and no user-facing rule-category selector.
@@ -160,6 +160,40 @@ Last reviewed: 2026-11-07
   - Any future mixed-currency handling beyond the approved English-ILS output.
   - Structural changes to the Excel templates or relocation of existing formulas.
 - **Evidence:** Superseded by the approved from-scratch generated workbook architecture in DEC-019 and DEC-020.
+
+### DEC-018 - Excel Export mapping and non-blocking export policy
+
+- **Status:** Approved; not implemented
+- **Decision:** Record the following approved Excel Export rules for later implementation:
+  - Use `Booked Room Type`, not `Actual Room Type`, for Excel grouping.
+  - Use `src/domain/rooms/roomTypes.ts` as the authoritative room-type catalog.
+  - Use standardized Hebrew room names in `Master Hebrew.xlsx` and standardized English room names in `Master $.xlsx`.
+  - Existing template labels are not authoritative.
+  - Display room type and occupancy together in one description column.
+  - Support exactly these occupancy combinations, in this order: `1/0 = Single`, `2/0 = Double`, `3/0 = Triple`, `1/1 = Single + Child`, `2/1 = Double + Child`, and `2/2 = Double + 2 Children`.
+  - Keep all other or missing occupancy combinations as `Unresolved`, displayed in the corresponding room-type rows after the six supported categories.
+  - Create a separate section for every `Report Date`, sort dates oldest to newest, and never combine different dates.
+  - Display only room types and occupancy categories used on each date.
+  - Order room types according to `roomTypes.ts` and occupancy categories according to the six-category sequence above.
+  - Set `Nights = 1` for every room-charge row.
+  - Aggregate by `Report Date + Booked Room Type + Occupancy Category + Rate + Currency`.
+  - Count each unique room once per date. Rates remain per room-night, not per guest.
+  - Use the applicable date-specific pricing rule; different rates remain separate.
+  - Show a subtotal for each date and overall room-charge totals.
+  - For `Master Hebrew.xlsx`, enter room rates before VAT, calculate 18% VAT for each night, and show nightly and overall totals before VAT, VAT amounts, and totals including VAT.
+  - For `Master $.xlsx`, do not add VAT to room charges and do not perform automatic currency conversion.
+  - Keep `Unresolved`, `Pricing Conflict`, and `Missing Price` visible. Leave unresolved rates and monetary totals blank, never zero.
+  - Display warnings on the Excel Export screen. Warnings must not block Draft or Final Export.
+  - When implemented, Final Export downloads immediately without an additional confirmation dialog.
+- **Reason:** Preserve the approved room, occupancy, date, pricing, VAT, currency, and warning behavior while keeping the export implementation explicit and auditable.
+- **Deferred:** The following are not approved implementation requirements in this decision:
+  - An approval button or approval-state behavior.
+  - Duplicate-room conflict presentation in Excel.
+  - Complimentary & Staff mapping and calculations.
+  - Additional Charges mapping and calculations.
+  - Mixed-currency handling in the USD template.
+  - Structural changes to the Excel templates or relocation of existing formulas.
+- **Evidence:** User-approved Excel Export decisions; existing template inspection remains structural evidence only and Excel export is not implemented.
 
 ## Proposed decisions
 

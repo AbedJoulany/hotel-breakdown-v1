@@ -53,7 +53,6 @@ describe('matchPricingRule', () => {
       { ...rule('one'), rate: '100.00' },
       { ...rule('two'), rate: '120.00' },
     ]);
-
     expect(result).toMatchObject({ kind: 'pricing-conflict' });
   });
 
@@ -65,7 +64,6 @@ describe('matchPricingRule', () => {
 
     expect(result).toMatchObject({ kind: 'matched', rule: { id: 'one' } });
   });
-
 
   it('does not match when occupancy is unknown', () => {
     expect(matchPricingRule({ ...context, adults: null }, [rule('specific')])).toMatchObject({

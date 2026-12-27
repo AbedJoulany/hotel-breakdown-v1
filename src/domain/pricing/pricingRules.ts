@@ -6,6 +6,7 @@ export interface PricingRule {
   id: Id;
   reportDate: IsoDate;
   roomType: string;
+  roomNumber?: string | null;
   adults: number;
   children: number;
   rate: string;
@@ -15,6 +16,7 @@ export interface PricingRule {
 export interface PricingMatchContext {
   reportDate: IsoDate;
   roomType: string;
+  roomNumber?: string | null;
   adults: number | null;
   children: number | null;
   reportedRate?: string | null;
@@ -40,13 +42,15 @@ export function matchPricingRule(
   context: PricingMatchContext,
   rules: PricingRule[],
 ): PricingMatchResult {
-  const matches = rules.filter((rule) => context.adults !== null
+  const baseMatches = rules.filter((rule) => context.adults !== null
     && context.children !== null
     && rule.reportDate === context.reportDate
     && rule.roomType === context.roomType
+    && (!rule.roomNumber || rule.roomNumber === context.roomNumber)
     && rule.adults === context.adults
     && rule.children === context.children);
 
+  const matches = baseMatches;
   if (matches.length === 0) return { kind: 'missing-price', context };
 
   if (context.reportedRate?.trim()) {
@@ -54,7 +58,6 @@ export function matchPricingRule(
     if (rateMatches.length === 1) return { kind: 'matched', rule: rateMatches[0] };
     return { kind: 'pricing-conflict', rules: matches, context };
   }
-
   if (matches.length === 1) {
     return { kind: 'matched', rule: matches[0] };
   }
