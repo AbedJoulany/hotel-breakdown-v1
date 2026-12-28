@@ -30,10 +30,12 @@ function FolioComparisonPanel({
   onUsdToIlsRateChange,
 }: FolioComparisonPanelProps) {
   const [fileName, setFileName] = useState<string | null>(null);
+  const [fileSize, setFileSize] = useState<number | null>(null);
   const [fileHash, setFileHash] = useState<string | null>(null);
   const [folio, setFolio] = useState<ParsedFolio | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
   const [showWarningsOnly, setShowWarningsOnly] = useState(false);
   const comparison = useMemo(() => folio
     ? summarizeFolioStayComparison(groupRooms, folio.entries, folio.currency, usdToIlsRates)
@@ -45,6 +47,10 @@ function FolioComparisonPanel({
 
   async function handleUpload(file: File | undefined) {
     if (!file) return;
+    if (!isPdfFile(file)) {
+      setError('Unsupported file type. Please select a PDF file.');
+      return;
+    }
     setError(null);
     setIsProcessing(true);
     try {
@@ -54,12 +60,14 @@ function FolioComparisonPanel({
       const parsedFolio = parseFolio(pages);
       setFolio(parsedFolio);
       setFileName(file.name);
+      setFileSize(file.size);
       setFileHash(nextFileHash);
       onFolioLoaded(nextFileHash);
       onConfirmationNumberDetected(parsedFolio.confirmationNumber);
     } catch {
       setFolio(null);
       setFileName(null);
+      setFileSize(null);
       setFileHash(null);
       onFolioLoaded(null);
       onConfirmationNumberDetected(null);
@@ -67,6 +75,17 @@ function FolioComparisonPanel({
     } finally {
       setIsProcessing(false);
     }
+  }
+
+  function clearFolio() {
+    setFolio(null);
+    setFileName(null);
+    setFileSize(null);
+    setFileHash(null);
+    setError(null);
+    onFolioLoaded(null);
+    onConfirmationNumberDetected(null);
+    onComparisonResults([]);
   }
 
   const warningCount = comparison.filter((result) => result.status !== 'matched').length;
@@ -90,17 +109,23 @@ function FolioComparisonPanel({
       </div>
       <label className="upload-box folio-upload-box">
         <span className="upload-box-title">Upload Folio PDF</span>
-        <span className="upload-box-hint">Choose one Folio PDF to compare with the selected group.</span>
+        <span className="upload-box-hint">Drop one Folio PDF here, or select one to compare with the selected group.</span>
         <input
           aria-label="Folio PDF"
           type="file"
           accept="application/pdf,.pdf"
           onChange={(event) => void handleUpload(event.target.files?.[0])}
         />
+        <span className={`upload-dropzone${isDragging ? ' dragging' : ''}`}
+          onDragOver={(event) => { event.preventDefault(); setIsDragging(true); }}
+          onDragLeave={() => setIsDragging(false)}
+          onDrop={(event) => { event.preventDefault(); setIsDragging(false); void handleUpload(event.dataTransfer.files?.[0]); }}
+        >Drop Folio PDF here</span>
       </label>
       <div className={`folio-upload-status${isProcessing ? ' processing' : ''}`} role="status" aria-live="polite">
-        {isProcessing ? 'Processing Folio PDF…' : folio && fileName ? `Folio ready: ${fileName}` : 'No Folio selected'}
+        {isProcessing ? 'Processing Folio PDF…' : folio && fileName ? `Folio ready: ${fileName} · ${formatFileSize(fileSize ?? 0)}` : 'No Folio selected'}
       </div>
+      {folio && fileName && <button className="upload-remove-button" type="button" onClick={clearFolio}>Remove Folio</button>}
       {error && <p className="error-message" role="alert">{error}</p>}
       {folio && (
         <>
@@ -222,3 +247,13 @@ function FolioComparisonRow({ result }: { result: FolioStayComparisonResult }) {
 }
 
 export default FolioComparisonPanel;
+
+function isPdfFile(file: File): boolean {
+  return file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+}
+
+function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
