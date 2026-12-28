@@ -42,6 +42,7 @@ interface UploadItem {
   id: string;
   file: File;
   status: UploadStatus;
+  reportId?: string;
   error?: string;
 }
 
@@ -73,6 +74,7 @@ function App() {
   const [reports, setReports] = useState<ActiveReportDocument[]>([]);
   const [fileName, setFileName] = useState<string | null>(null);
   const [uploadItems, setUploadItems] = useState<UploadItem[]>([]);
+  const [isReportDragging, setIsReportDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [reportMessage, setReportMessage] = useState<string | null>(null);
   const [dateRangeEdited, setDateRangeEdited] = useState(false);
@@ -264,6 +266,9 @@ function App() {
       reports: result.reports,
       analyses: nextAnalyses,
       analysis: result.kind === 'ignored-duplicate' ? currentAnalysis : parsed,
+      reportId: result.kind === 'ignored-duplicate'
+        ? null
+        : result.reports.find((report) => report.reportDate === parsed.reportDate)?.id ?? null,
     };
   }
 
@@ -281,19 +286,25 @@ function App() {
     await downloadWorkbook(workbook, `hotel-breakdown-${suffix}-${exportLanguage}.xlsx`);
   }
 
-  async function handleReportUpload(fileList: FileList | null) {
+  async function handleReportUpload(fileList: FileList | File[] | null) {
     const files = fileList ? Array.from(fileList) : [];
     if (files.length === 0) {
       return;
     }
+    const invalidFiles = files.filter((file) => !isPdfFile(file));
+    const validFiles = files.filter(isPdfFile);
+    if (invalidFiles.length > 0) {
+      setError(`Unsupported file type: ${invalidFiles.map((file) => file.name).join(', ')}`);
+    }
+    if (validFiles.length === 0) return;
 
     const batchId = Date.now();
-    const items = files.map((file, index) => ({
+    const items = validFiles.map((file, index) => ({
       id: `upload-${batchId}-${index}-${file.name}`,
       file,
       status: 'pending' as const,
     }));
-    setFileName(files.map((file) => file.name).join(', '));
+    setFileName(validFiles.map((file) => file.name).join(', '));
     setUploadItems(items);
     setError(null);
     setReportMessage(null);
@@ -326,7 +337,7 @@ function App() {
           }
         }
         setUploadItems((current) => current.map((entry) => entry.id === item.id
-          ? { ...entry, status: 'completed' }
+          ? { ...entry, status: 'completed', reportId: result.reportId ?? undefined }
           : entry));
       } catch {
         failed += 1;
@@ -358,7 +369,7 @@ function App() {
       const result = await processReportFile(item.file, reports, analyses, analysis);
       updateReportState(result.reports, result.analyses, result.analysis);
       setUploadItems((current) => current.map((entry) => entry.id === itemId
-        ? { ...entry, status: 'completed' }
+        ? { ...entry, status: 'completed', reportId: result.reportId ?? undefined }
         : entry));
       setReportMessage(result.kind === 'ignored-duplicate'
         ? 'Retry completed: exact duplicate ignored.'
@@ -369,6 +380,27 @@ function App() {
         : entry));
       setError('Retry failed. Please verify that this PDF is a supported group report.');
     }
+  }
+
+  function handleRemoveReportUpload(itemId: string) {
+    const item = uploadItems.find((entry) => entry.id === itemId);
+    if (!item) return;
+
+    const nextUploadItems = uploadItems.filter((entry) => entry.id !== itemId);
+    setUploadItems(nextUploadItems);
+    setFileName(nextUploadItems.map((entry) => entry.file.name).join(', ') || null);
+
+    if (!item.reportId) return;
+    const removedReport = reports.find((report) => report.id === item.reportId);
+    const nextReports = reports.filter((report) => report.id !== item.reportId);
+    const nextAnalyses = removedReport
+      ? analyses.filter((report) => report.reportDate !== removedReport.reportDate)
+      : analyses;
+    const nextAnalysis = nextAnalyses[nextAnalyses.length - 1] ?? null;
+    setCorrections((current) => current.filter((correction) => correction.reportId !== item.reportId));
+    setCorrectionHistory((current) => current.filter((correction) => correction.reportId !== item.reportId));
+    updateReportState(nextReports, nextAnalyses, nextAnalysis);
+    setReportMessage(`${item.file.name} removed from the project.`);
   }
 
   function handleNewProject() {
@@ -667,7 +699,7 @@ function App() {
             <p className="muted">Upload a daily group report to inspect its detected groups.</p>
           <label className="upload-box group-report-upload-box">
             <span className="upload-box-title">Upload Group Reports</span>
-            <span className="upload-box-hint">Select one or more daily PDF reports. Reports are processed locally.</span>
+            <span className="upload-box-hint">Drop one or more daily PDF reports here, or select them. Reports are processed locally.</span>
             <input
               aria-label="Group report PDF"
               type="file"
@@ -675,6 +707,11 @@ function App() {
               multiple
               onChange={(event) => void handleReportUpload(event.target.files)}
             />
+            <span className={`upload-dropzone${isReportDragging ? ' dragging' : ''}`}
+              onDragOver={(event) => { event.preventDefault(); setIsReportDragging(true); }}
+              onDragLeave={() => setIsReportDragging(false)}
+              onDrop={(event) => { event.preventDefault(); setIsReportDragging(false); void handleReportUpload(event.dataTransfer.files); }}
+            >Drop PDF files here</span>
           </label>
           {fileName && <p className="file-name" aria-live="polite">Selected files: {fileName}</p>}
           {uploadItems.length > 0 && (
@@ -692,6 +729,7 @@ function App() {
                   <li key={item.id} className={`upload-status-row ${item.status}`}>
                     <div>
                       <strong>{item.file.name}</strong>
+                      <span className="upload-file-size">{formatFileSize(item.file.size)}</span>
                       {item.error && <span className="error-message">{item.error}</span>}
                     </div>
                     <div className="upload-status-actions">
@@ -704,6 +742,14 @@ function App() {
                           Retry {item.file.name}
                         </button>
                       )}
+                      <button
+                        className="upload-remove-button"
+                        type="button"
+                        aria-label={`Remove ${item.file.name} from upload list`}
+                        onClick={() => handleRemoveReportUpload(item.id)}
+                      >
+                        Remove
+                      </button>
                     </div>
                   </li>
                 ))}
@@ -1114,6 +1160,16 @@ function formatPricingResult(room: RoomRecord, reportDate: string, rules: Pricin
     return `Pricing Conflict · Reported: ${room.reportedRate ?? 'missing'} · Candidates: ${candidates}`;
   }
   return 'Missing Price';
+}
+
+function isPdfFile(file: File): boolean {
+  return file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+}
+
+function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 export default App;

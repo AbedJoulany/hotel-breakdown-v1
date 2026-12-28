@@ -217,7 +217,7 @@ describe('Home', () => {
     );
     expect(extractPdfTextPages).toHaveBeenCalledTimes(1);
     expect(parseFolio).toHaveBeenCalledTimes(1);
-    expect(screen.getByText('Folio ready: folio.pdf')).toBeInTheDocument();
+    expect(screen.getByText(/Folio ready: folio\.pdf ·/u)).toBeInTheDocument();
     expect(screen.getByLabelText('Folio comparison summary')).toHaveTextContent('Matched');
     expect(screen.getByLabelText('Show Folio warnings only')).toBeInTheDocument();
 
