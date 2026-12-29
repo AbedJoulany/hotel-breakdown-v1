@@ -37,6 +37,8 @@ function FolioComparisonPanel({
   const [isProcessing, setIsProcessing] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [showWarningsOnly, setShowWarningsOnly] = useState(false);
+  const [isExchangeRatesExpanded, setIsExchangeRatesExpanded] = useState(true);
+  const [bulkExchangeRate, setBulkExchangeRate] = useState('');
   const comparison = useMemo(() => folio
     ? summarizeFolioStayComparison(groupRooms, folio.entries, folio.currency, usdToIlsRates)
     : [], [folio, groupRooms, usdToIlsRates]);
@@ -130,23 +132,66 @@ function FolioComparisonPanel({
       {folio && (
         <>
           <section className="folio-exchange-rates" aria-labelledby="folio-exchange-rates-title">
-            <div>
-              <h3 id="folio-exchange-rates-title">USD → ILS Exchange Rates</h3>
-              <p className="muted">Used for Folio comparison only. Excel room exports remain in USD.</p>
+            <div className="folio-exchange-rates-heading">
+              <div>
+                <h3 id="folio-exchange-rates-title">USD → ILS Exchange Rates</h3>
+                <p className="muted">Used for Folio comparison only. Excel room exports remain in USD.</p>
+              </div>
+              <button
+                className="text-button"
+                type="button"
+                aria-expanded={isExchangeRatesExpanded}
+                aria-controls="folio-exchange-rates-content"
+                onClick={() => setIsExchangeRatesExpanded((current) => !current)}
+              >
+                {isExchangeRatesExpanded ? 'Collapse' : 'Expand'}
+              </button>
             </div>
-            <div className="folio-exchange-rate-table">
-              {reportDates.length === 0 ? <p className="muted">No report dates available.</p> : reportDates.map((date) => (
-                <label key={date}>
-                  <span>{date}</span>
-                  <input
-                    aria-label={`USD to ILS rate for ${date}`}
-                    inputMode="decimal"
-                    placeholder="3.60"
-                    value={usdToIlsRates[date] ?? ''}
-                    onChange={(event) => onUsdToIlsRateChange(date, event.target.value)}
-                  />
-                </label>
-              ))}
+            <div id="folio-exchange-rates-content" hidden={!isExchangeRatesExpanded}>
+              {reportDates.length > 0 && (
+                <div className="folio-exchange-bulk">
+                  <label className="folio-exchange-bulk-field">
+                    <span>Apply one rate to all nights</span>
+                    <span className="folio-exchange-input-wrap">
+                      <span className="folio-exchange-prefix">1 USD =</span>
+                      <input
+                        aria-label="Bulk USD to ILS rate"
+                        inputMode="decimal"
+                        placeholder="3.60"
+                        value={bulkExchangeRate}
+                        onChange={(event) => setBulkExchangeRate(event.target.value)}
+                      />
+                      <span className="folio-exchange-suffix">ILS</span>
+                    </span>
+                  </label>
+                  <button
+                    className="secondary-button"
+                    type="button"
+                    disabled={!bulkExchangeRate.trim()}
+                    onClick={() => reportDates.forEach((date) => onUsdToIlsRateChange(date, bulkExchangeRate.trim()))}
+                  >
+                    Apply to all nights
+                  </button>
+                </div>
+              )}
+              <div className="folio-exchange-rate-table">
+                {reportDates.length === 0 ? <p className="muted">No report dates available.</p> : reportDates.map((date) => (
+                <label className="folio-exchange-rate-field" key={date}>
+                  <span className="folio-exchange-date">{date}</span>
+                  <span className="folio-exchange-input-wrap">
+                    <span className="folio-exchange-prefix">1 USD =</span>
+                    <input
+                      aria-label={`USD to ILS rate for ${date}`}
+                      inputMode="decimal"
+                      placeholder="3.60"
+                      value={usdToIlsRates[date] ?? ''}
+                      onChange={(event) => onUsdToIlsRateChange(date, event.target.value)}
+                    />
+                    <span className="folio-exchange-suffix">ILS</span>
+                  </span>
+                  </label>
+                ))}
+              </div>
             </div>
           </section>
           <div className="folio-totals" aria-label="Folio totals">

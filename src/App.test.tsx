@@ -220,6 +220,12 @@ describe('Home', () => {
     expect(screen.getByText(/Folio ready: folio\.pdf ·/u)).toBeInTheDocument();
     expect(screen.getByLabelText('Folio comparison summary')).toHaveTextContent('Matched');
     expect(screen.getByLabelText('Show Folio warnings only')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Collapse' })).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.change(screen.getByLabelText('Bulk USD to ILS rate'), { target: { value: '3.60' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Apply to all nights' }));
+    expect(screen.getByLabelText('USD to ILS rate for 2026-10-24')).toHaveValue('3.60');
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse' }));
+    expect(screen.getByRole('button', { name: 'Expand' })).toHaveAttribute('aria-expanded', 'false');
 
     fireEvent.click(screen.getByRole('button', { name: 'Excel Export' }));
     expect(screen.getByLabelText('PM / Confirmation number')).toHaveValue('161240141');
