@@ -1185,7 +1185,7 @@ h1 {
 
 .folio-exchange-rates {
   display: grid;
-  gap: 1rem;
+  gap: 0.9rem;
   margin: 1rem 0;
   padding: 1rem;
   border: 1px solid #e4ddce;
@@ -1197,10 +1197,96 @@ h1 {
   margin: 0;
 }
 
+.folio-exchange-rates-heading {
+  align-items: flex-start;
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+}
+
+.folio-exchange-rates-heading .text-button {
+  flex: 0 0 auto;
+  padding: 0.2rem 0.4rem;
+}
+
+.folio-exchange-bulk {
+  align-items: end;
+  border-bottom: 1px solid #e4ddce;
+  display: flex;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  padding-bottom: 1rem;
+}
+
+.folio-exchange-bulk-field {
+  display: grid;
+  gap: 0.35rem;
+  max-width: 22rem;
+  width: 100%;
+}
+
+.folio-exchange-bulk .secondary-button {
+  min-height: 2.65rem;
+  white-space: nowrap;
+}
+
 .folio-exchange-rate-table {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: 0.75rem;
+}
+
+.folio-exchange-rate-field {
+  background: #fffdf8;
+  border: 1px solid #e4ddce;
+  border-radius: 0.7rem;
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem;
+}
+
+.folio-exchange-date {
+  color: #493b2b;
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.folio-exchange-input-wrap {
+  align-items: center;
+  background: #fff;
+  border: 1px solid #cfc2ad;
+  border-radius: 0.55rem;
+  display: flex;
+  min-height: 2.5rem;
+  overflow: hidden;
+}
+
+.folio-exchange-prefix,
+.folio-exchange-suffix {
+  color: #6c665c;
+  flex: 0 0 auto;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 0 0.55rem;
+}
+
+.folio-exchange-input-wrap input {
+  background: transparent;
+  border: 0;
+  border-left: 1px solid #e4ddce;
+  border-radius: 0;
+  color: #211d18;
+  font-size: 1rem;
+  font-weight: 700;
+  min-width: 0;
+  outline: 0;
+  padding: 0.55rem 0.45rem;
+  width: 100%;
+}
+
+.folio-exchange-input-wrap:focus-within {
+  border-color: #806544;
+  box-shadow: 0 0 0 3px rgb(128 101 68 / 15%);
 }
 
 .folio-exchange-rate-table label {
@@ -1208,8 +1294,20 @@ h1 {
   gap: 0.35rem;
 }
 
-.folio-exchange-rate-table input {
-  width: 100%;
+@media (max-width: 620px) {
+  .folio-exchange-rates-heading,
+  .folio-exchange-bulk {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .folio-exchange-bulk .secondary-button {
+    width: 100%;
+  }
+
+  .folio-exchange-input-wrap {
+    min-height: 2.75rem;
+  }
 }
 
 .folio-comparison-summary {
