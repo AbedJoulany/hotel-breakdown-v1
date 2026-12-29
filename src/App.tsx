@@ -518,7 +518,6 @@ function App() {
         const result = matchPricingRule({
           reportDate: candidate.sourceDate as IsoDate,
           roomType: room.bookedRoomType ?? room.actualRoomType ?? '',
-          roomNumber: room.roomNumber,
           adults: room.adults,
           children: room.children,
           reportedRate: room.reportedRate,
@@ -1139,7 +1138,6 @@ function getPricingResult(room: RoomRecord, reportDate: string, rules: PricingRu
   return matchPricingRule({
     reportDate: reportDate as `${number}-${number}-${number}`,
     roomType: room.bookedRoomType ?? room.actualRoomType ?? '',
-    roomNumber: room.roomNumber,
     adults: room.adults,
     children: room.children,
     reportedRate: room.reportedRate,

@@ -106,7 +106,7 @@ Last reviewed: 2026-11-07
 - **Status:** Superseded by DEC-015
 - **Decision:** The four-category pricing proposal is no longer active.
 
-### DEC-015 - Single pricing rule shape with optional room specificity
+### DEC-015 - Single pricing rule shape without room specificity
 
 - **Status:** Approved; implemented in the domain and UI
 - **Decision:** V1 uses one pricing rule shape only: `Date + Room Type + Occupancy Band`, matching `reportDate`, `roomType`, `adults`, and `children` together. There is no `Default Rate` and no user-facing rule-category selector.

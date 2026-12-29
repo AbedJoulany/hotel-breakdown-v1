@@ -6,7 +6,6 @@ export interface PricingRule {
   id: Id;
   reportDate: IsoDate;
   roomType: string;
-  roomNumber?: string | null;
   adults: number;
   children: number;
   rate: string;
@@ -16,7 +15,6 @@ export interface PricingRule {
 export interface PricingMatchContext {
   reportDate: IsoDate;
   roomType: string;
-  roomNumber?: string | null;
   adults: number | null;
   children: number | null;
   reportedRate?: string | null;
@@ -46,7 +44,6 @@ export function matchPricingRule(
     && context.children !== null
     && rule.reportDate === context.reportDate
     && rule.roomType === context.roomType
-    && (!rule.roomNumber || rule.roomNumber === context.roomNumber)
     && rule.adults === context.adults
     && rule.children === context.children);
 
